@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><!-- 文字編碼，避免中文亂碼 -->
+<meta name="viewport" content="width=device-width, initial-scale=1"><!-- 讓手機正確縮放 -->
+<title>FTDBLUEMOOD</title><!-- 網頁標題：顯示在瀏覽器分頁上的名稱 -->
+
+<style>
+/* ================================================================
+   【A】CSS 變數區：整個網站共用的顏色與字型，改這裡就能改全站
+   ================================================================ */
+:root{                                   /* :root = 整個網頁的最上層，變數宣告在這裡 */
+  --page:#1e74d6;                        /* 最外層背景的藍色 */
+  --page-stripe:#2a80e0;                 /* 背景斜紋的淺藍色 */
+  --frame:#b5e3f7;                       /* 白色內容區外圍那圈淺藍框 */
+  --white:#ffffff;                       /* 白色（內容區底色、按鈕文字） */
+  --cyan:#00c6ee;                        /* 導覽列、頁尾的青藍色 */
+  --cyan-dark:#007a96;                   /* 導覽列、頁尾漸層底部的深青色 */
+  --panel:#d4f3fb;                       /* 中間兩個方框的淡藍底色 */
+  --panel-border:#9fb7c4;                /* 中間兩個方框的灰藍邊框 */
+  --text:#5b5b5b;                        /* 一般內文的灰色 */
+  --heading:#1fb5e8;                     /* 各區塊標題的藍色 */
+  --link:#1fb5e8;                        /* 連結文字的藍色 */
+  --dark-link:#1a1a1a;                   /* 右側清單連結的黑色 */
+  --font:Tahoma, Verdana, "Microsoft JhengHei", sans-serif; /* 全站字型（依序找不到就用下一個） */
+}
+
+/* ================================================================
+   【B】全站基本設定
+   ================================================================ */
+*{box-sizing:border-box}                 /* 讓寬度計算包含內距與邊框，排版較好算 */
+body{                                    /* body = 整個網頁本體 */
+  background-color:var(--page);          /* 背景底色：藍色 */
+  background-image:repeating-linear-gradient(45deg,var(--page-stripe) 0 2px,transparent 2px 6px),   /* 45 度斜紋 */
+                   repeating-linear-gradient(-45deg,var(--page-stripe) 0 2px,transparent 2px 6px);  /* -45 度斜紋，兩者交叉成格紋 */
+  color:var(--text);                     /* 內文顏色 */
+  font:11px/1.4 var(--font);             /* 字體大小 11px、行高 1.4 倍、使用全站字型 */
+  padding-inline:16px;                   /* 左右留 16px，手機上內容不會貼邊 */
+  padding-block:0 24px;                  /* 上方 0、下方留 24px */
+}
+a{color:var(--link)}                     /* 所有連結預設為藍色 */
+a:focus-visible{outline:2px solid var(--cyan-dark);outline-offset:2px} /* 用鍵盤 Tab 選到連結時顯示外框 */
+.wrap{max-width:676px;margin:0 auto}     /* 整站容器：最寬 676px，並水平置中 */
+
+/* ================================================================
+   【C】網站名稱區（藍底上方的 FTDBLUEMOOD 與標語）
+   ================================================================ */
+header.top{padding-block:12px 14px;color:var(--white)}                            /* 上下留白，文字白色 */
+header.top h1{margin:0;font-size:12px;font-weight:bold;letter-spacing:.3px}       /* 網站名稱：粗體、字距稍寬 */
+header.top p{margin:4px 0 0;font-size:7px;font-weight:bold;text-transform:uppercase} /* 標語：小字、全部轉大寫 */
+
+/* ================================================================
+   【D】外框與白色內容盒
+   ================================================================ */
+.frame{background:var(--frame);padding:10px}  /* 淺藍外框：用 10px 內距做出框的粗細 */
+.box{background:var(--white)}                  /* 白色內容盒：所有內容都放在裡面 */
+
+/* ================================================================
+   【E】圖片佔位框（之後換成 <img> 即可）
+   ================================================================ */
+.ph{                                     /* ph = placeholder（佔位） */
+  display:flex;align-items:center;justify-content:center; /* 讓框內文字上下左右置中 */
+  color:#7d8d96;font-size:10px;text-align:center;         /* 提示文字的顏色與大小 */
+  max-width:100%;                        /* 不超出父層寬度 */
+  flex:none;                             /* 不被壓縮 */
+}
+
+/* ================================================================
+   【F】頁首橫幅大圖
+   ================================================================ */
+.hero{                                   /* 橫幅輪播的外框 */
+  position:relative;                     /* 讓裡面的圖片、按鈕可以用絕對定位疊在一起 */
+  aspect-ratio:998/327;                  /* 固定寬高比（跟圖片原尺寸 998×327 一樣），寬度變化時高度自動跟著變 */
+  max-width:100%;                        /* 不超出父層寬度 */
+  overflow:hidden;                       /* 超出外框的部分隱藏 */
+  background:#0b4f6c;                    /* 圖片載入前的底色 */
+}
+.hero img{                               /* 每一張橫幅圖片 */
+  position:absolute;inset:0;             /* 全部疊在同一個位置，填滿外框 */
+  width:100%;height:100%;                /* 寬高撐滿 */
+  object-fit:cover;                      /* 等比例填滿，多出的部分裁掉，不會變形 */
+  opacity:0;                             /* 預設全部透明（看不到） */
+  transition:opacity .8s ease;           /* 透明度變化花 0.8 秒，做出淡入淡出 */
+}
+.hero img.active{opacity:1}              /* 加上 active 的那張才顯示 */
+.hero .arrow{                            /* 左右切換箭頭（共用樣式） */
+  position:absolute;top:50%;transform:translateY(-50%); /* 垂直置中 */
+  width:34px;height:34px;border:none;border-radius:50%;  /* 圓形按鈕 */
+  background:rgba(0,0,0,.35);color:#fff; /* 半透明黑底、白色箭頭 */
+  font-size:18px;line-height:1;cursor:pointer;          /* 箭頭大小、滑鼠變手指 */
+  z-index:2;                             /* 疊在圖片上面 */
+}
+.hero .arrow:hover{background:rgba(0,0,0,.6)}           /* 滑鼠移上去底色變深 */
+.hero .arrow:focus-visible{outline:2px solid #fff}      /* 鍵盤選到時顯示白框 */
+.hero .prev{left:10px}                   /* 上一張：靠左 */
+.hero .next{right:10px}                  /* 下一張：靠右 */
+.hero .dots{                             /* 下方小圓點列 */
+  position:absolute;left:0;right:0;bottom:8px; /* 固定在圖片底部 */
+  display:flex;justify-content:center;gap:8px; /* 圓點橫向排列、置中 */
+  z-index:2;                             /* 疊在圖片上面 */
+}
+.hero .dots button{                      /* 每一顆小圓點 */
+  width:10px;height:10px;padding:0;border-radius:50%; /* 10px 圓點 */
+  border:1px solid #fff;background:rgba(255,255,255,.35); /* 白框、半透明白底 */
+  cursor:pointer;
+}
+.hero .dots button.active{background:var(--cyan)} /* 目前這張對應的圓點變成青色 */
+.hero .dots button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hero img{transition:none}} /* 使用者設定減少動態時，取消淡入淡出 */
+
+/* ================================================================
+   【G】導覽列（Home / Blog / Gallery / About / Contact）
+   ================================================================ */
+nav{
+  background:linear-gradient(to bottom,#7ee6fb 0%,var(--cyan) 30%,#00b4da 75%,var(--cyan-dark) 100%); /* 上亮下暗的青色漸層，做出立體感 */
+  display:flex;flex-wrap:wrap;gap:4px 0;   /* 選單項目橫向排列，太窄時自動換行 */
+  padding:10px 0 14px 60px;                /* 上 10、右 0、下 14、左 60（讓選單往右縮排） */
+  border-top:3px solid #5fdcf6;            /* 頂端一條亮青色線 */
+}
+nav a{color:var(--white);font-weight:bold;font-size:10px;text-decoration:none;padding:4px 18px;text-shadow:0 1px 1px rgba(0,0,0,.25)} /* 選單文字：白色粗體、無底線、加淡陰影 */
+nav a:hover{text-decoration:underline}     /* 滑鼠移上去時出現底線 */
+
+/* ================================================================
+   【H】共用標題樣式（各區塊的藍色標題）
+   ================================================================ */
+h2{color:var(--heading);font-weight:normal;font-size:15px;margin:0 0 6px} /* 藍色、不加粗、下方留 6px */
+
+/* ================================================================
+   【I】三欄特色區（Your Options / Company News / Have a Question?）
+   ================================================================ */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:20px 28px 34px} /* 切成三等分欄位，欄距 16px */
+.feat{display:flex;gap:10px;align-items:flex-start}               /* 每欄內：左邊圖示、右邊文字並排 */
+.feat .ph{width:42px;height:42px;flex:none;border-radius:50%;font-size:8px} /* 圖示佔位：42px 圓形，不被壓縮 */
+.feat p{margin:0;font-size:7.5px;min-width:0}                     /* 說明文字 */
+.feat a{display:block;font-size:7.5px}                            /* 連結獨佔一行 */
+
+/* ================================================================
+   【J】中段兩個淡藍方框（左：人物介紹，右：連結清單）
+   ================================================================ */
+.panels{display:grid;grid-template-columns:425fr 198fr;gap:6px;padding:0 16px} /* 左右兩欄，寬度比例 425:198 */
+.panel{background:var(--panel);border:1px solid var(--panel-border);padding:10px 10px 22px;min-width:0} /* 方框：淡藍底、灰藍邊框 */
+.people{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px} /* 人物區：兩欄兩列共四格 */
+.person{display:flex;gap:12px;align-items:flex-start;font-size:8px} /* 每位人物：照片在左、文字在右 */
+.person .ph{width:77px;flex:none;border:1px solid #555;font-size:8px} /* 人物照片佔位：寬 77px、深色細框 */
+.person p{margin:0;min-width:0}                                    /* 人物介紹文字 */
+.panel ul{margin:0;padding:0 0 0 14px;list-style:none}             /* 清單：去掉預設圓點，左側留空間放 ">" */
+.panel li{font-size:6.5px;text-transform:uppercase;margin:0 0 3.5px;position:relative} /* 清單每項：小字、大寫 */
+.panel li::before{content:">";position:absolute;left:-10px;color:#222;font-size:7px}   /* 每項前面自動加上 ">" 符號 */
+.panel li a{color:var(--dark-link)}                                /* 清單連結為黑色 */
+
+/* ================================================================
+   【K】「READ MORE」連結（多處共用）
+   ================================================================ */
+.more{font-size:8px;font-weight:bold;text-transform:uppercase}     /* 粗體、大寫 */
+.more::before{content:"• ";color:#d33}                             /* 前面自動加紅色小圓點 */
+
+/* ================================================================
+   【L】下段兩欄內容（左：Nullam consectetur，右：In semper massa）
+   ================================================================ */
+.content{display:grid;grid-template-columns:400fr 196fr;gap:32px;padding:24px 18px 26px 34px} /* 左寬右窄兩欄 */
+.content p{margin:0;font-size:8px}                                 /* 內文段落 */
+.content .lead{font-weight:bold}                                   /* 第一段粗體導言 */
+.content .ph.wide{height:58px;margin-bottom:4px;background:radial-gradient(ellipse at 40% 50%,#1b8fa8,#062b38)} /* 右欄深藍色圖片佔位 */
+
+/* ================================================================
+   【M】頁尾（版權宣告與連結）
+   ================================================================ */
+footer{
+  background:linear-gradient(to bottom,#007f9c 0 4px,var(--white) 4px 6px,#7ee6fb 6px,var(--cyan) 35%,#00b4da 75%,var(--cyan-dark)); /* 頂部深色線＋白線＋青色漸層 */
+  color:var(--white);text-align:center;font-size:6.5px;padding:16px 10px 20px; /* 白字、置中、小字 */
+}
+footer a{color:var(--white);text-decoration:none}                  /* 頁尾連結：白色無底線 */
+footer .sep{margin:0 3px}                                          /* 連結之間的 "|" 分隔符號左右留空 */
+
+/* ================================================================
+   【N】手機版（螢幕寬度 620px 以下時套用）
+   ================================================================ */
+@media (max-width:620px){
+  body{font-size:13px}                                             /* 手機上字放大 */
+  .features,.panels,.content{grid-template-columns:1fr}            /* 多欄全部改成單欄，上下排列 */
+  .people{grid-template-columns:1fr}                               /* 人物也改成一欄 */
+  nav{padding-left:8px}                                            /* 導覽列不再往右縮排 */
+  .feat p,.feat a,.person,.panel li,.content p,.more,footer{font-size:12px} /* 小字統一放大到 12px */
+  .panel li::before{font-size:12px}                                /* ">" 符號一起放大 */
+  .content{padding:20px 16px}                                      /* 下段內距縮小 */
+}
+
+/* ================================================================
+   【O】區塊標示模式（按右下角按鈕開關，方便對照程式碼）
+   ================================================================ */
+.show-labels [data-label]{position:relative;outline:2px dashed #e5007e;outline-offset:-2px} /* 每個區塊加上粉紅虛線框 */
+.show-labels [data-label]::after{                                  /* 在區塊左上角顯示名稱標籤 */
+  content:attr(data-label);                                        /* 標籤文字取自 HTML 的 data-label 屬性 */
+  position:absolute;top:0;left:0;z-index:5;
+  background:#e5007e;color:#fff;font:bold 11px/1.3 var(--font);padding:2px 6px;
+  pointer-events:none;white-space:nowrap;                          /* 標籤不擋滑鼠、不換行 */
+}
+#labelToggle{                                                      /* 右下角的開關按鈕 */
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:10;
+  background:#e5007e;color:#fff;border:none;border-radius:20px;
+  font:bold 13px var(--font);padding:9px 16px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3);
+}
+#labelToggle:focus-visible{outline:3px solid #fff;outline-offset:2px} /* 鍵盤選到按鈕時顯示白框 */
+</style>
+</head>
+<body>
+
+<!-- ================================================================
+     以下是 HTML 結構：data-label 屬性 = 開啟「區塊標示」時顯示的名稱
+     ================================================================ -->
+<div class="wrap" data-label="【整站容器】.wrap"><!-- 包住整個網站，負責置中與限制最大寬度 -->
+
+  <!-- 【C】網站名稱區 -->
+  <header class="top" data-label="【C】網站名稱">
+    <h1>FTDBLUEMOOD</h1>                                  <!-- 網站名稱 -->
+    <p>Small company slogan goes here</p>                <!-- 公司標語 -->
+  </header>
+
+  <!-- 【D】淺藍外框 -->
+  <div class="frame">
+    <!-- 白色內容盒：以下所有區塊都在裡面 -->
+    <div class="box">
+
+      <!-- 【F】頁首橫幅輪播：圖片放在 images 資料夾，要加圖就多加一行 <img> -->
+      <div class="hero" id="hero" data-label="【F】橫幅輪播">
+        <img src="images/header.jpg" alt="企鵝與袋中的金魚" class="active"> <!-- 第 1 張（有 active，一開始就顯示） -->
+        <img src="images/header2.jpg" alt="穿動物裝的寶寶們">               <!-- 第 2 張 -->
+        <img src="images/header3.jpg" alt="戴眼鏡做鬼臉的小孩與小狗">         <!-- 第 3 張 -->
+        <img src="images/header4.jpg" alt="樹上的女孩與猴子們">               <!-- 第 4 張 -->
+        <button class="arrow prev" type="button" aria-label="上一張">&#8249;</button> <!-- 上一張按鈕（‹） -->
+        <button class="arrow next" type="button" aria-label="下一張">&#8250;</button> <!-- 下一張按鈕（›） -->
+        <div class="dots"></div>                                              <!-- 小圓點，由下方 JavaScript 依圖片數量自動產生 -->
+      </div>
+
+      <!-- 【G】導覽列：每個 <a> 是一個選單按鈕，href 填要連去的網址 -->
+      <nav data-label="【G】導覽列">
+        <a href="#">Home</a>                             <!-- 首頁 -->
+        <a href="#">Blog</a>                             <!-- 部落格 -->
+        <a href="#">Gallery</a>                          <!-- 相簿 -->
+        <a href="#">About</a>                            <!-- 關於我們 -->
+        <a href="#">Contact</a>                          <!-- 聯絡我們 -->
+      </nav>
+
+      <!-- 【I】三欄特色區 -->
+      <section class="features" data-label="【I】三欄特色區">
+        <!-- 第 1 欄 -->
+        <div>
+          <h2>Your Options</h2>                          <!-- 欄位標題 -->
+          <div class="feat">                             <!-- 圖示＋文字的橫向組合 -->
+            <img src="images/bulb.png" alt="燈泡圖示" class="ph">     <!-- 燈泡圖示佔位 -->
+            <p><a href="#">Cras hendrerit est nec libero ornare sagittis.</a>Donec interdum dignissim risus at vestibulum.</p> <!-- 連結＋說明文字 -->
+          </div>
+        </div>
+        <!-- 第 2 欄 -->
+        <div>
+          <h2>Company News</h2>                          <!-- 欄位標題 -->
+          <div class="feat">
+            <img src="images/clock.png" alt="時鐘圖示" class="ph">   <!-- 時鐘圖示佔位 -->
+            <p><a href="#">Donec interdum dignissim risus at vestibulum.</a>Donec eget nisl id magna tempor laoreet. Etiam egesta</p>
+          </div>
+        </div>
+        <!-- 第 3 欄 -->
+        <div>
+          <h2>Have a Question?</h2>                      <!-- 欄位標題 -->
+          <div class="feat">
+            <img src="images/qmark.png" alt="問號圖示" class="ph">    <!-- 問號圖示佔位 -->
+            <p><a href="#">Cras hendrerit est nec libero ornare sagittis.</a>Donec interdum dignissim risus at vestibulum.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 【J】中段兩個淡藍方框 -->
+      <section class="panels">
+        <!-- 左方框：人物介紹 -->
+        <div class="panel" data-label="【J-左】人物介紹">
+          <h2>Etiam felis ipsum</h2>                     <!-- 方框標題 -->
+          <div class="people">                           <!-- 2×2 人物格線 -->
+            <!-- 人物 1（左上） -->
+            <div class="person">
+              <img src="images/img1.jpg" alt="照片" class="ph" style="height:72px">照片 <!-- 照片佔位，高 72px -->
+              <p>Vivamus ut risus sit amet ante tempor dapibus eget at <a href="#">quam</a>. In blandit ante at massa faucibus.</p>
+            </div>
+            <!-- 人物 2（右上，團體照較扁） -->
+            <div class="person">
+              <img src="images/img2.jpg" alt="照片" class="ph" style="height:72px">照片<!-- 照片佔位，高 72px -->
+              <p>In in dui eget nibh viverra mollis eget eget lacus. In non velit augue. Quisque dolor elit.</p>
+            </div>
+            <!-- 人物 3（左下） -->
+            <div class="person">
+              <img src="images/img3.png" alt="照片" class="ph" style="height:72px">照片<!-- 照片佔位，高 72px -->
+
+              <p>Koreet aliquam leo tellus. dolor <a href="#">dapibumeQuisque</a> nulla. Vestibulum libero nisl, porta vel.</p>
+            </div>
+            <!-- 人物 4（右下） -->
+            <div class="person">
+              <img src="images/img4.jpg" alt="照片" class="ph" style="height:72px">照片<!-- 照片佔位，高 72px -->
+              <p>Nullam vehicula odio in tellus venenatis a facilisis metus mollis. Fusce tempus dolor elit.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右方框：連結清單 -->
+        <div class="panel" data-label="【J-右】連結清單">
+          <h2>Duis blandit ultrices</h2>                 <!-- 方框標題 -->
+          <ul>                                           <!-- 清單開始，每個 <li> 是一項 -->
+            <li><a href="#">Donec tincidunt purus vitae</a></li>
+            <li><a href="#">Donec non egestas lectus lacus</a></li>
+            <li><a href="#">Cras porttitor hendrerit euismod</a></li>
+            <li><a href="#">Cum sociis natoque penatibus</a></li>
+            <li><a href="#">Quisque mauris ligula, commodo</a></li>
+            <li><a href="#">Curabitur dignissim commodo</a></li>
+            <li><a href="#">Donec non egestas lectus lacus</a></li>
+            <li><a href="#">Cras porttitor hendrerit euismod</a></li>
+            <li><a href="#">Cum sociis natoque penatibus</a></li>
+            <li><a href="#">Quisque mauris ligula, commodo</a></li>
+            <li><a href="#">Curabitur dignissim commodo</a></li>
+          </ul>                                          <!-- 清單結束 -->
+          <a class="more" href="#">Read more</a>         <!-- 【K】READ MORE 連結 -->
+        </div>
+      </section>
+
+      <!-- 【L】下段兩欄內容 -->
+      <section class="content">
+        <!-- 左欄：文章 -->
+        <div data-label="【L-左】文章內容">
+          <h2>Nullam consectetur</h2>                    <!-- 文章標題 -->
+          <p class="lead">Phasellus porta. Fusce suscipit varius mi.etus. Nulla facilisi. Aenean nec eros. Vestibulum ante ipsum primis in faucibu.</p> <!-- 粗體導言 -->
+          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec et quam magna. Morbi sed elit erat. Proin sodales interdum erat, at mollis ante tempor sed. Donec venenatis dui ac turpis interdum a ornare risus scelerisque. Quisque condimentum, enim non posuere blandit, metus mi dictum risus, nec rutrum ligula eros id eros. In eget ante diam.</p> <!-- 內文第 1 段 -->
+          <p>Suspendisse sit amet nunc non augue posuere adipiscing. Vivamus ut risus sit amet ante tempor dapibus eget at quam. In blandit ante at massa faucibus malesuada. Vivamus eros augue, volutpat in tincidunt nec, mattis ullamcorper tortor. Nunc semper nisl vitae ante.</p> <!-- 內文第 2 段 -->
+          <a class="more" href="#">Read more</a>         <!-- 【K】READ MORE 連結 -->
+        </div>
+        <!-- 右欄：圖片＋短文 -->
+        <div data-label="【L-右】圖片短文">
+          <h2>In semper massa</h2>                       <!-- 標題 -->
+          <div class="ph wide" style="color:#bfe9f3;border:none">圖片</div> <!-- 深藍圖片佔位 -->
+          <p>Praesent vestibulum molestie lacus. Aenean Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Nulla dui. Fusce feugiat malesuada odio.</p> <!-- 短文 -->
+          <a class="more" href="#">Read more</a>         <!-- 【K】READ MORE 連結 -->
+        </div>
+      </section>
+
+      <!-- 【M】頁尾 -->
+      <footer data-label="【M】頁尾">
+        <div>Copyright 2011. Designed by Free Web Templates, coded Free Flash Templates</div> <!-- 版權宣告 -->
+        <div>                                            <!-- 頁尾連結列 -->
+          <a href="#">Privacy Policy</a><span class="sep">|</span> <!-- 隱私權政策 -->
+          <a href="#">Terms of Use</a><span class="sep">|</span>   <!-- 使用條款 -->
+          <a href="#">XHTML</a><span class="sep">|</span>          <!-- XHTML 驗證連結 -->
+          <a href="#">CSS</a>                                      <!-- CSS 驗證連結 -->
+        </div>
+      </footer>
+
+    </div><!-- 白色內容盒結束 -->
+  </div><!-- 淺藍外框結束 -->
+</div><!-- 整站容器結束 -->
+
+<!-- 【O】區塊標示開關按鈕 -->
+<button id="labelToggle" type="button">顯示區塊標示</button>
+
+<script>
+// 【O】按下按鈕時，切換 body 上的 show-labels class，CSS 就會顯示或隱藏粉紅標籤
+const btn = document.getElementById('labelToggle');                 // 抓到按鈕
+btn.addEventListener('click', () => {                               // 監聽點擊
+  const on = document.body.classList.toggle('show-labels');         // 切換 class，回傳目前是否開啟
+  btn.textContent = on ? '隱藏區塊標示' : '顯示區塊標示';              // 依狀態改按鈕文字
+});
+
+// 【F】橫幅輪播
+const hero = document.getElementById('hero');                       // 抓到輪播外框
+const slides = hero.querySelectorAll('img');                        // 抓到所有圖片
+const dotsBox = hero.querySelector('.dots');                        // 抓到放圓點的容器
+let current = 0;                                                    // 目前顯示第幾張（從 0 開始算）
+let timer = null;                                                   // 自動播放的計時器
+
+slides.forEach((img, i) => {                                        // 每張圖片各做一顆圓點
+  const dot = document.createElement('button');                     // 建立按鈕
+  dot.type = 'button';
+  dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 張');           // 給螢幕閱讀器的說明
+  dot.addEventListener('click', () => { show(i); restart(); });     // 點圓點就跳到那張，並重新計時
+  dotsBox.appendChild(dot);                                         // 放進圓點容器
+});
+const dots = dotsBox.querySelectorAll('button');                    // 抓到剛做好的所有圓點
+
+function show(n){                                                   // 顯示第 n 張
+  current = (n + slides.length) % slides.length;                    // 超過最後一張回到第一張，小於 0 跳到最後一張
+  slides.forEach((img, i) => img.classList.toggle('active', i === current)); // 只有目前那張加上 active
+  dots.forEach((d, i) => d.classList.toggle('active', i === current));       // 對應的圓點也加上 active
+}
+function restart(){                                                 // 重新開始自動播放
+  clearInterval(timer);                                             // 先停掉舊的計時器
+  timer = setInterval(() => show(current + 1), 5000);               // 每 5 秒換下一張
+}
+
+hero.querySelector('.prev').addEventListener('click', () => { show(current - 1); restart(); }); // 上一張
+hero.querySelector('.next').addEventListener('click', () => { show(current + 1); restart(); }); // 下一張
+hero.addEventListener('mouseenter', () => clearInterval(timer));    // 滑鼠移到橫幅上時暫停
+hero.addEventListener('mouseleave', restart);                       // 滑鼠離開後繼續播放
+
+show(0);                                                            // 一開始顯示第 1 張
+restart();                                                          // 啟動自動播放
+</script>
+</body>
+</html>
