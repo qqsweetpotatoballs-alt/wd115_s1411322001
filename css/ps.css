@@ -507,3 +507,9 @@ html:lang(zh-Hant) .mf .lb { text-transform: none; }
 .echo-stage.is-empty #echoPrev, .echo-stage.is-empty #echoNext, .echo-stage.is-empty #echoThumbs { display: none; }
 .echo-frame { position: relative; }
 #boardEmpty:not([hidden]) { position: relative; z-index: 2; }
+
+/* GSAP 模式：進場由 GSAP 控制，關掉原本的 CSS 進場 */
+html.gsap .reveal { opacity: 1; transform: none; transition: none; }
+/* 留言板捲動進度條（ScrollTrigger 控制） */
+.board-bar { position: relative; }
+.scroll-prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }

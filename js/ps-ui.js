@@ -115,6 +115,7 @@
     el.classList.remove("entered");
     void el.offsetWidth;
     setTimeout(() => el.classList.add("entered"), 40);
+    if (TC.psAnim) TC.psAnim.reveal(el);   // GSAP 進場（有載入 GSAP 才會用）
   }
   function setClearFor(i, instant) {
     const el = secEl(i);
@@ -138,6 +139,22 @@
       return;
     }
     moving = true; lastMove = Date.now();
+    // 有 GSAP → 用 GSAP timeline 做空間過場（js/ps-gsap.js）；沒有 → 下面原本的動畫
+    if (TC.psAnim) {
+      to.scrollTop = 0;
+      to.classList.add("moving"); from.classList.add("moving");
+      from.classList.remove("active");
+      to.classList.remove("entered");
+      setTimeout(() => to.classList.add("entered"), 520);
+      TC.psAnim.transition(from, to, dir, Math.min(cur, i), () => {
+        from.classList.remove("moving"); to.classList.remove("moving"); to.classList.add("active");
+        cur = i; moving = false;
+        setClearFor(i);
+        TC.psAnim.refresh();
+      });
+      setTimeout(() => setClearFor(i), 690);
+      return;
+    }
     const outT = dir > 0 ? fx.out : fx.in, inT = dir > 0 ? fx.in : fx.out;
     to.scrollTop = 0;
     to.classList.add("moving"); from.classList.add("moving");
@@ -170,9 +187,18 @@
     }
     return false;
   }
+  // 換一頁（給 GSAP Observer 用）：可以捲的區塊先捲，換頁中或剛換完不重複觸發
+  function step(d, ev) {
+    const t = ev && ev.target;
+    if (t && t.closest && t.closest(".modal, .drawer, .dock-list, .acct-pop")) return;
+    if (t && canScroll(t, d)) return;
+    if (moving || Date.now() - lastMove < 1350) return;
+    goto(cur + d);
+  }
   function bindPager() {
     let acc = 0, accT = 0;
-    addEventListener("wheel", e => {
+    const gsapPager = TC.psAnim && TC.psAnim.bindPager(step);
+    if (!gsapPager) addEventListener("wheel", e => {
       if (e.target.closest && e.target.closest(".modal, .drawer, .dock-list, .acct-pop")) return;
       if (canScroll(e.target, e.deltaY)) return;
       e.preventDefault();
@@ -183,8 +209,8 @@
       if (Math.abs(acc) > 60) { goto(cur + (acc > 0 ? 1 : -1)); acc = 0; }
     }, { passive: false });
     let ty = null, tt = 0, tgt = null;
-    addEventListener("touchstart", e => { ty = e.touches[0].clientY; tt = Date.now(); tgt = e.target; }, { passive: true });
-    addEventListener("touchend", e => {
+    if (!gsapPager) addEventListener("touchstart", e => { ty = e.touches[0].clientY; tt = Date.now(); tgt = e.target; }, { passive: true });
+    if (!gsapPager) addEventListener("touchend", e => {
       if (ty == null) return;
       const dy = ty - e.changedTouches[0].clientY; ty = null;
       if (Math.abs(dy) < 70 || Date.now() - tt > 900) return;
