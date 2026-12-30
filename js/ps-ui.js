@@ -280,7 +280,12 @@
       scSig = sig; stage.textContent = "";
       imgs.forEach(p => { const i = el("img"); i.src = p.image; i.alt = ""; i.loading = "lazy"; i.addEventListener("click", () => openPost(p)); stage.appendChild(i); });
     }
-    if (!imgs.length) return;
+    if (!imgs.length) {
+      clearInterval(scTimer);
+      stage.appendChild(el("div", "ph-empty", L("No photographs yet — yours could be the first.", "還沒有任何照片，第一張就等你上傳。")));
+      $("#scCap").textContent = ""; stage.onclick = null; stage.style.cursor = "";
+      return;
+    }
     const show = () => {
       const all = [...stage.children];
       const k = scI % all.length;
@@ -456,7 +461,17 @@
       tabs.appendChild(b);
     });
     const g = groups.find(x => x.key === gKey);
-    if (!g) { $("#echoInfo").textContent = ""; $("#echoFrame").textContent = ""; return; }
+    const stageBox = $("#echoFrame").closest(".echo-stage");
+    stageBox.classList.toggle("is-empty", !g);
+    if (!g) {
+      const info = $("#echoInfo"); info.textContent = "";
+      info.appendChild(el("p", "ph-empty-note", L("Echoes gathers photographs taken at the same place. Add a place (or let your photo's GPS fill it in) when you contribute, and moments from the same spot will line up here.",
+        "Echoes 會把在同一個地點拍的照片排在一起。投稿時填上地點（或讓照片的 GPS 自動帶入），同一個地方的不同時刻就會出現在這裡。")));
+      const fr = $("#echoFrame"); fr.textContent = "";
+      fr.appendChild(el("div", "ph-empty", L("No places yet.", "還沒有地點。")));
+      $("#echoThumbs").textContent = "";
+      return;
+    }
     gIdx = Math.max(0, Math.min(gIdx, g.posts.length - 1));
     const p = g.posts[gIdx];
     // 左：資訊
@@ -650,7 +665,12 @@
     river.hidden = !useRiver;
     grid.hidden = useRiver;
     $("#boardCount").textContent = L(`${list.length} item${list.length === 1 ? "" : "s"}`, `${list.length} 則`);
-    if (useRiver) { setRiver(list); empty.hidden = true; return; }
+    if (useRiver) {
+      setRiver(list);
+      empty.hidden = list.length > 0;
+      if (!list.length) empty.textContent = L("The board is still empty. Share the first photograph or note.", "留言板還是空的，來分享第一張照片或第一段文字吧。");
+      return;
+    }
     river.on = false;
     grid.className = "grid" + (mode === "notes" ? " notes" : "");
     grid.textContent = "";

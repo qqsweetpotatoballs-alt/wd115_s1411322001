@@ -499,3 +499,11 @@ html:lang(zh-Hant) .mf .lb { text-transform: none; }
 .dock.near .dock-btn, .dock.open .dock-btn { pointer-events: auto; }
 .dock.open .dock-list { pointer-events: auto; }
 @media (hover: hover) and (pointer: fine) and (min-width: 861px) { .dock:not(.near):not(.open) .dock-btn { pointer-events: none; } }
+
+/* 空狀態：還沒有任何投稿時 */
+.ph-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center;
+  font: italic 1.35rem/1.45 var(--serif); color: var(--ink-2); }
+.ph-empty-note { font: italic 1.1rem/1.6 var(--serif); color: var(--ink-2); max-width: 28rem; }
+.echo-stage.is-empty #echoPrev, .echo-stage.is-empty #echoNext, .echo-stage.is-empty #echoThumbs { display: none; }
+.echo-frame { position: relative; }
+#boardEmpty:not([hidden]) { position: relative; z-index: 2; }
