@@ -75,21 +75,20 @@ TC.meta = (function () {
     ["composition", "techniques", "category"].forEach(k => { chips[k] = new Set(m[k] || []); });
     document.querySelectorAll("#metaForm .chips-in").forEach(drawChips);
     $("#mfCaption").value = caption || "";
-    $("#mfCity").checked = !!m.cityOnly;
+    $("#mfDetail").checked = !!m.placeDetail;
     drawSources();
   }
   function readForm() {
     const v = s => $(s).value.trim();
     let place = v(F.place);
-    let gps = ctx && ctx.gps;
-    const cityOnly = $("#mfCity").checked;
-    if (cityOnly) { place = place.split(/[·・ ]/)[0] || place; gps = null; }
+    // 預設只公開縣市；勾選「公開詳細地點」才保留完整地點。GPS 不儲存。
+    const placeDetail = $("#mfDetail").checked;
     const spec = {};
     ["camera", "focal", "aperture", "shutter", "iso"].forEach(k => { if (v(F[k])) spec[k] = v(F[k]); });
     const t = v(F.takenAt);
     return {
       meta: {
-        takenAt: t ? t.slice(0, 16) : "", timeOfDay: v(F.timeOfDay), place, gps: gps || undefined, cityOnly,
+        takenAt: t ? t.slice(0, 16) : "", timeOfDay: v(F.timeOfDay), place, placeDetail,
         angle: v(F.angle), spec,
         composition: [...(chips.composition || [])], techniques: [...(chips.techniques || [])], category: [...(chips.category || [])],
         ai: Object.values(sources).some(s => s === "ai" || s === "off"), sources: { ...sources }

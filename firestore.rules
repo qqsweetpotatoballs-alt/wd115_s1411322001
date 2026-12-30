@@ -15,7 +15,14 @@ service cloud.firestore {
         && d.text is string && d.text.size() <= 120
         && d.image is string && d.image.size() <= 1000000
         && (d.type == 'text' ? d.text.size() > 0 : d.image.size() > 0)
-        && (d.meta == null || d.meta is map);
+        && noGps(d);
+    }
+    // 照片資訊不能含 GPS 座標（地點只存名稱，預設只到縣市）
+    function noGps(d) {
+      return !('meta' in d) || d.meta == null || (d.meta is map && !('gps' in d.meta));
+    }
+    function profileName(uid) {
+      return get(/databases/$(database)/documents/profiles/$(uid)).data.name;
     }
 
     // 使用者資料（含留言代號用的私密鑰匙 anonKey）：只有本人能讀寫
@@ -67,15 +74,23 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 16;
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 16;
     }
 
     // 私訊：只有寄件人與收件人能讀；寄件人建立；兩人都可刪除；收件人只能改 read
+    // 寄件人名稱 author 必須等於 profiles/{寄件人}.name，收件人名稱 toName 必須等於 profiles/{收件人}.name（不能冒名）
     match /messages/{id} {
       allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.uid == request.auth.uid);
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.to is string && request.resource.data.to != request.auth.uid
-        && request.resource.data.text is string && request.resource.data.text.size() <= 120;
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
+        && request.resource.data.author == profileName(request.auth.uid)
+        && request.resource.data.toName == profileName(request.resource.data.to)
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120
+        && noGps(request.resource.data)
+        && request.resource.data.read == false;
       allow update: if signedIn() && resource.data.to == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.uid == request.auth.uid);

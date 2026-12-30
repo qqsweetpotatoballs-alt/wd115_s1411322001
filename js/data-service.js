@@ -6,7 +6,7 @@
  * 對外 API（TC.data）：
  *   init() → Promise
  *   mode            'firebase' | 'local'
- *   user            目前登入者 {uid, name, email} 或 null
+ *   目前登入者      {uid, name, email} 或 null
  *   on(event, cb)   event: 'auth' | 'posts' | 'logs'，回傳取消函式
  *   register({name,email,password}) / login({email,password}) / logout()
  *   addPost({type,text,image,meta}) / updatePost(id,{text,image,meta}) / deletePost(id)
@@ -62,19 +62,32 @@ window.TC = window.TC || {};
   /* 照片資訊：只留下已知欄位，限制長度，避免存進奇怪的資料 */
   const s = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const list = v => (Array.isArray(v) ? v : []).map(x => s(String(x), 16)).filter(Boolean).slice(0, 6);
+  /* 地點隱私：預設只公開到縣市；使用者勾選「公開詳細地點」才保留完整地點。GPS 一律不儲存。 */
+  function placeCity(place) {
+    const p = String(place || "").trim();
+    if (!p) return "";
+    const zh = p.match(/^[^·・,，\s]{1,4}?[市縣]/);
+    if (zh) return zh[0];
+    const parts = p.split(/[·・]/).map(x => x.trim()).filter(Boolean);
+    if (parts.length > 1) return parts[0];
+    if (/,/.test(p) && !/[\u3400-\u9fff]/.test(p)) return p.split(",").pop().trim();   // 英文 "Xinyi District, Taipei" → "Taipei"
+    return parts[0] || p;
+  }
+  TC.placeCity = placeCity;
   function cleanMeta(m) {
     if (!m || typeof m !== "object") return null;
     const spec = {};
     ["camera", "lens", "focal", "focal35", "aperture", "shutter", "iso"].forEach(k => { const v = s(m.spec && m.spec[k], 40); if (v) spec[k] = v; });
     const out = {
       takenAt: /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(m.takenAt || "") ? m.takenAt : "",
-      timeOfDay: s(m.timeOfDay, 8), place: s(m.place, 40), angle: s(m.angle, 40),
+      timeOfDay: s(m.timeOfDay, 8), place: m.placeDetail ? s(m.place, 40) : s(placeCity(m.place), 40), angle: s(m.angle, 40),
       composition: list(m.composition), techniques: list(m.techniques), category: list(m.category),
       spec, ai: !!m.ai, sources: {}
     };
-    if (m.gps && isFinite(m.gps.lat) && isFinite(m.gps.lng)) out.gps = { lat: +(+m.gps.lat).toFixed(4), lng: +(+m.gps.lng).toFixed(4) };
+    if (m.placeDetail && out.place) out.placeDetail = true;
+    // GPS 座標不寫進資料庫（只在瀏覽器裡暫時拿來幫 AI 判斷地點）
     if (m.sources && typeof m.sources === "object") Object.keys(m.sources).slice(0, 12).forEach(k => { out.sources[s(k, 16)] = s(m.sources[k], 8); });
-    const has = out.takenAt || out.place || out.angle || out.composition.length || out.techniques.length || out.category.length || Object.keys(spec).length || out.gps;
+    const has = out.takenAt || out.place || out.angle || out.composition.length || out.techniques.length || out.category.length || Object.keys(spec).length;
     return has ? out : null;
   }
   function validatePost({ type, text, image, meta }) {
@@ -344,9 +357,17 @@ window.TC = window.TC || {};
   /* =====================================================================
    *  Firebase 模式（compat SDK，免打包工具，直接用 <script> 載入）
    * ===================================================================== */
+  // Firebase SDK 的完整性雜湊（SRI）：檔案若被竄改，瀏覽器會拒絕執行
+  const SDK_SRI = {
+    "firebase-app-compat.js": "sha256-KsPwUaqMNX8FDBi2qNV4Z/We2FthlJrPIRQhOVgfXMQ=",
+    "firebase-auth-compat.js": "sha256-REvkyei7TRbSd4F3uzX8rQ97WzknqB5glaSXi60yRXI=",
+    "firebase-firestore-compat.js": "sha256-oPdfryMK6T4WGGJbidMkl/7TIOrnkCJ8BqrOT8En2a4="
+  };
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
+      const file = src.split("/").pop();
+      if (SDK_SRI[file]) { s.integrity = SDK_SRI[file]; s.crossOrigin = "anonymous"; }
       s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("無法載入 " + src));
       document.head.appendChild(s);
     });
@@ -359,7 +380,8 @@ window.TC = window.TC || {};
     const emitPosts = () => emit("posts", rawPosts.map(p => pubPost(p, myPosts.has(p.id))));
     const emitComments = () => emit("comments", rawComments.map(c => pubComment(c, myComments.has(c.id))));
     const v = cfg.firebaseSdkVersion;
-    const base = `https://www.gstatic.com/firebasejs/${v}/`;
+    // 從 jsDelivr 載入官方 npm 套件裡的 compat 版本（版本固定，才能對應上面的 SRI 雜湊）
+    const base = `https://cdn.jsdelivr.net/npm/firebase@${v}/`;
     const errMap = {
       "auth/email-already-in-use": "這個 Email 已經註冊過了，請直接登入",
       "auth/invalid-email": "請輸入正確的 Email",
@@ -560,7 +582,13 @@ window.TC = window.TC || {};
         if (!input.to || input.to === A.user.uid) throw fail("請選擇要寄給誰");
         const p = validatePost(input);
         try {
-          await fs.collection("messages").add({ uid: A.user.uid, author: A.user.name, to: input.to, toName: String(input.toName || "").slice(0, 16), ...p, read: false, createdAt: fb.firestore.FieldValue.serverTimestamp() });
+          // 寄件人、收件人的名稱都以 profiles 為準（安全規則會核對，不能冒名）
+          const meRef = fs.collection("profiles").doc(A.user.uid);
+          let meSnap = await meRef.get();
+          if (!meSnap.exists) { await meRef.set({ name: A.user.name }); meSnap = await meRef.get(); }
+          const toSnap = await fs.collection("profiles").doc(input.to).get();
+          if (!toSnap.exists) throw fail("找不到這位收件人");
+          await fs.collection("messages").add({ uid: A.user.uid, author: meSnap.data().name, to: input.to, toName: toSnap.data().name, ...p, read: false, createdAt: fb.firestore.FieldValue.serverTimestamp() });
           A.log("message", "寄出私訊");
         } catch (e) { throw wrap(e); }
       },

@@ -63,7 +63,7 @@ window.TC = window.TC || {};
   }
 
   TC.psAnim = {
-    /* 換頁：from 退到另一個空間，to 從另一個角度進來 */
+    /* 換頁：目前這頁退到另一個空間，下一頁從另一個角度進來 */
     transition(from, to, dir, fxIndex, done) {
       const fx = FX[fxIndex] || FX[0];
       const outV = dir > 0 ? fx.out : fx.in, inV = dir > 0 ? fx.in : fx.out;

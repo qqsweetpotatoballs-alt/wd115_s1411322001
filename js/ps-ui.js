@@ -40,7 +40,7 @@
     simulate: ["Simulate another visitor", "模擬其他用戶投稿"], toPixel: ["Switch to the pixel-cyberpunk edition", "切換到像素賽博風格"],
     navHome: ["Home", "首頁"], navSubmit: ["Contribute · Sign in", "投稿 · 登入"], navBoard: ["The Board", "留言板"], menu: ["Menu", "選單"],
     analysing: ["Reading the photograph", "AI 正在讀這張照片"], bSky: ["Sky", "天空"], bSubject: ["Subject", "主體"], bHorizon: ["Horizon", "地平線"], cancel: ["Cancel", "取消"],
-    fTime: ["Date & time", "日期時間"], fTod: ["Time of day", "時段"], fPlace: ["Place", "地點"], cityOnly: ["Show the city only (hide GPS)", "地點只顯示到縣市（不公開 GPS）"],
+    fTime: ["Date & time", "日期時間"], fTod: ["Time of day", "時段"], fPlace: ["Place", "地點"], placeDetail: ["Show the exact place (otherwise only the city is shown; GPS is never stored)", "公開詳細地點（未勾選只顯示縣市；GPS 一律不儲存）"],
     fSpec: ["Specifications", "規格"], pCamera: ["Camera / phone", "相機 / 手機"], pFocal: ["Focal", "焦距"], pAperture: ["Aperture", "光圈"], pShutter: ["Shutter", "快門"],
     fAngle: ["Angle", "拍攝角度"], fComp: ["Composition", "攝影構圖"], fTech: ["Technique", "拍攝手法"], fCat: ["Category", "類別"],
     aiDisclaimer: ["AI suggestions only — everything stays editable. The photo is used to make these suggestions and nothing else.", "AI 的結果只是建議，送出前都可以修改；照片只用來產生這些建議，不會拿去訓練。"],
