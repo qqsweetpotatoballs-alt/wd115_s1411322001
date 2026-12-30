@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="js/security.js"></script>
   <title>PhotoShare</title>
@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&family=Noto+Sans+TC:wght@400;500&display=swap">
   <link rel="stylesheet" href="css/ps.css">
+  <link rel="stylesheet" href="css/ai-keys.css">
 </head>
 <body class="ps">
   <!-- 墨水流體（WebGL）＋ 照片顆粒 -->
@@ -140,7 +141,7 @@
       <div class="sec-head reveal">
         <p class="sec-no">03</p>
         <h2 id="echoTitle"><em>Echoes</em></h2>
-        <p class="sec-sub"><span data-i18n="echoSub">One Place, Many Moments</span> — <span data-i18n="echoSub2">photographs taken at the same spot, gathered by GPS and AI.</span></p>
+        <p class="sec-sub"><span data-i18n="echoSub">One Place, Many Moments</span> — <span data-i18n="echoSub2">photographs of the same place, taken at different times, side by side.</span></p>
       </div>
       <nav class="places" id="placeTabs" aria-label="Places"></nav>
       <div class="echo-grid reveal" id="echoGrid">
@@ -269,8 +270,10 @@
   <script src="js/seed-data.js"></script>
   <script src="js/image-utils.js"></script>
   <script src="js/exif.js"></script>
+  <script src="js/ai-keys.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/photo-info.js"></script>
+  <script src="js/place-city.js"></script>
   <script src="js/data-service.js"></script>
   <script src="js/places.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha256-lsAbgfRKMpDitFMvVeLJU0sq3EMnOhnzdWsstB8P0LY=" crossorigin="anonymous"></script>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="js/security.js"></script>
   <title>時光迴廊</title>
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/board.css">
   <link rel="stylesheet" href="css/ai.css">
   <link rel="stylesheet" href="css/places.css">
+  <link rel="stylesheet" href="css/ai-keys.css">
 </head>
 <body>
   <!-- 背景：像素星空 + 資料雨（三頁共用，讓穿門的轉場無縫） -->
@@ -127,7 +128,7 @@
         <div>
           <p class="kicker">PAGE_03 // SAME PLACE · DIFFERENT TIME</p>
           <h2>同地時光</h2>
-          <p class="sub">AI 依照片裡的 GPS 和地點，把在同一個地方、不同時間拍的照片放在一起。拖曳滑桿，看看別人眼中的同一片風景。</p>
+          <p class="sub">把同一個地點、不同時間的照片放在一起。拖曳滑桿，看看別人眼中的同一片風景。</p>
         </div>
         <div class="board-stats"><div class="stat"><b id="placeCount">0</b><span>個時光地點</span></div></div>
       </div>
@@ -279,8 +280,10 @@
   <script src="js/seed-data.js"></script>
   <script src="js/image-utils.js"></script>
   <script src="js/exif.js"></script>
+  <script src="js/ai-keys.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/photo-info.js"></script>
+  <script src="js/place-city.js"></script>
   <script src="js/data-service.js"></script>
   <script src="js/corridor.js"></script>
   <script src="js/vortex.js"></script>

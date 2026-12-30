@@ -198,8 +198,8 @@ TC.meta = (function () {
     b.className = "ai-banner" + (off ? " off" : "");
     const filled = ["takenAt", "place", "spec", "angle", "composition", "techniques", "category"].filter(k => sources[k]).length;
     b.textContent = off
-      ? TC.L(`Not connected to Claude here, so this is an offline estimate from the photo data. ${filled} / 7 fields filled — please check them.`,
-          (r.fallbackReason || "這裡沒有連上 Claude，先用照片資料和亮度做離線推測") + `，已填好 ${filled} / 7 項，請檢查一下。`)
+      ? TC.L(`${r.fallbackReason || "AI isn't connected, so this is an offline estimate from the photo data"}. ${filled} / 7 fields filled — please check them.`,
+          (r.fallbackReason || "AI 沒有連上，先用照片資料和亮度做離線推測") + `，已填好 ${filled} / 7 項，請檢查一下。`)
       : TC.L(`AI filled ${filled} of 7 fields. Each label shows its source — everything stays editable.`, `✦ AI 已填好 ${filled} / 7 項。綠色是 AI 判斷、藍色是照片本身的資料，都可以直接修改。`);
     show("form");
   }

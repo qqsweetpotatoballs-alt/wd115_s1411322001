@@ -31,7 +31,7 @@
     aiFill: ["AI auto-fill", "AI 一鍵填寫"], fillManual: ["Fill in manually", "手動填寫"], caption: ["Caption", "照片說明"],
     captionPh: ["A line about this moment (optional)", "為這一刻寫一句話（選填）"], whoSees: ["Who can see it", "誰看得到"],
     visPublic: ["Public · anonymous", "公開（匿名）"], visPrivate: ["To someone", "指定給某人"], publish: ["Publish", "發布"],
-    echoSub: ["One Place, Many Moments", "同一個地方，許多時刻"], echoSub2: ["photographs taken at the same spot, gathered by GPS and AI.", "AI 依 GPS 與地點，把同一處、不同時間的照片放在一起。"],
+    echoSub: ["One Place, Many Moments", "同一個地方，許多時刻"], echoSub2: ["photographs of the same place, taken at different times, side by side.", "把同一個地點、不同時間的照片放在一起"],
     boardTitle: ["The Board", "留言板"], boardSub: ["Every photograph, unsigned. Let them drift by, or browse them all.", "每一張都不署名。讓它們流過，或一張張慢慢看。"],
     mBulletin: ["Bulletin", "公告欄"], mPhotos: ["Photographs", "圖片"], mNotes: ["Notes", "留言"], mMine: ["Mine", "我的"],
     search: ["Search place, technique, words…", "搜尋地點、手法、文字…"], riverHint: ["Hover to pause · click to open", "滑鼠停留可暫停 · 點一下打開"],

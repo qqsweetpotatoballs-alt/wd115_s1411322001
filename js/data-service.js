@@ -62,20 +62,16 @@ window.TC = window.TC || {};
   /* 照片資訊：只留下已知欄位，限制長度，避免存進奇怪的資料 */
   const s = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const list = v => (Array.isArray(v) ? v : []).map(x => s(String(x), 16)).filter(Boolean).slice(0, 6);
-  /* 地點隱私：預設只公開到縣市；使用者勾選「公開詳細地點」才保留完整地點。GPS 一律不儲存。 */
-  function placeCity(place) {
-    const p = String(place || "").trim();
-    if (!p) return "";
-    const zh = p.match(/^[^·・,，\s]{1,4}?[市縣]/);
-    if (zh) return zh[0];
-    const parts = p.split(/[·・]/).map(x => x.trim()).filter(Boolean);
-    if (parts.length > 1) return parts[0];
-    if (/,/.test(p) && !/[\u3400-\u9fff]/.test(p)) return p.split(",").pop().trim();   // 英文 "Xinyi District, Taipei" → "Taipei"
-    return parts[0] || p;
-  }
-  TC.placeCity = placeCity;
+  /* 地點隱私：預設只公開到縣市；使用者勾選「公開詳細地點」才保留完整地點。GPS 一律不儲存。
+   * 縣市判斷在 js/place-city.js（台灣 22 縣市的中英文名稱）；看不出縣市時請使用者補上，不直接存完整地點 */
+  const placeCity = p => (TC.placeCity ? TC.placeCity(p) : "");
   function cleanMeta(m) {
     if (!m || typeof m !== "object") return null;
+    if (s(m.place, 40) && !m.placeDetail && !placeCity(m.place)) {
+      throw fail(TC.L ? TC.L("Please add the city or county to the place (e.g. “Tainan · Anping”), or tick “Show the exact place”.",
+        "看不出這個地點在哪個縣市。請在地點前面加上縣市（例如「臺南市 · 安平」），或勾選「公開詳細地點」。")
+        : "看不出這個地點在哪個縣市。請在地點前面加上縣市（例如「臺南市 · 安平」），或勾選「公開詳細地點」。");
+    }
     const spec = {};
     ["camera", "lens", "focal", "focal35", "aperture", "shutter", "iso"].forEach(k => { const v = s(m.spec && m.spec[k], 40); if (v) spec[k] = v; });
     const out = {

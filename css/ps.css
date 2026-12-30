@@ -513,3 +513,8 @@ html.gsap .reveal { opacity: 1; transform: none; transition: none; }
 /* 留言板捲動進度條（ScrollTrigger 控制） */
 .board-bar { position: relative; }
 .scroll-prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+/* 觸控裝置：輸入框字級至少 16px，避免 iPhone 點進輸入框時自動放大畫面 */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea { font-size: max(16px, 1em) !important; }
+}

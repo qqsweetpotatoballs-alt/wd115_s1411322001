@@ -1,8 +1,9 @@
 /*
  * AI 助手：讀照片 + 使用者的一句提示，幫忙填寫拍攝資訊、解析構圖、整理同地點的時光對照。
  *
+ *  - 使用者在「AI 設定」填了自己的 API 金鑰：用他選的 AI 服務（Claude / OpenAI / Gemini / OpenRouter），費用算在他自己的帳號（js/ai-keys.js）
  *  - 在 Claude 的 artifact 裡：透過 claude.use("sample") 請 Claude 看照片（需要使用者第一次同意）
- *  - 在其他地方（例如 GitHub Pages）：改用「離線推測」——只看 EXIF、圖片亮度與比例，結果比較粗略
+ *  - 都沒有：改用「離線推測」——只看 EXIF、圖片亮度與比例，結果比較粗略
  *
  * 所有 AI 的結果都只是「建議」，使用者可以全部修改；顯示時一律用 textContent。
  */
@@ -12,8 +13,10 @@ TC.ai = (function () {
   let samplePromise = null;
   let limits = null;
 
-  /** 取得 Claude；拿不到就回傳 null（最多等 8 秒，不讓畫面卡住） */
+  /** 取得可以呼叫的 AI：優先用使用者自己的金鑰，其次是 Claude 環境；都沒有就回傳 null（最多等 8 秒，不讓畫面卡住） */
   function getSample() {
+    const own = TC.aiKeys && TC.aiKeys.sampler();
+    if (own) { limits = { images: true }; return Promise.resolve(own); }
     if (samplePromise) return samplePromise;
     samplePromise = (async () => {
       if (!window.claude || typeof window.claude.use !== "function") return null;
@@ -26,6 +29,8 @@ TC.ai = (function () {
     })();
     return samplePromise;
   }
+
+  if (TC.aiKeys) TC.aiKeys.onChange(() => { samplePromise = null; limits = null; });
 
   async function status() {
     const s = await getSample();
@@ -89,6 +94,13 @@ TC.ai = (function () {
 
   /* ---------- 1) 一鍵填寫 ---------- */
   const EN = () => TC.lang === "en";
+  const L2 = (en, zh) => (TC.L ? TC.L(en, zh) : zh);
+  // 送給 AI 的 GPS 只保留到小數點後 2 位（約 1 公里），足夠判斷地點又不會精確到住址
+  function roughGps(exif) {
+    if (!exif.gps) return exif;
+    const r = v => Math.round(Number(v) * 100) / 100;
+    return Object.assign({}, exif, { gps: { lat: r(exif.gps.lat), lng: r(exif.gps.lng) } });
+  }
   function fillPrompt(exif, hint, near) {
     return [
       "你是攝影社群網站「時光迴廊 / PhotoShare」的 AI 助手。請看這張照片，並參考相機寫在檔案裡的資料（EXIF）與使用者的提示，",
@@ -96,7 +108,7 @@ TC.ai = (function () {
            : "幫使用者填寫照片資訊。全部用繁體中文（台灣用語）。不知道的欄位留空字串或空陣列，不要亂編；",
       "地點只在有 GPS、使用者提示或畫面有明確地標時才填，並盡量寫到「縣市 · 區域或景點」。",
       "",
-      "EXIF：" + JSON.stringify(exif || {}),
+      "EXIF：" + JSON.stringify(roughGps(exif || {})),
       "使用者提示：" + (hint ? JSON.stringify(hint) : "（沒有）"),
       near ? "附近 800 公尺內已有其他人標記的地點：「" + near + "」。如果是同一處，地點請直接沿用這個名稱。" : "",
       "",
@@ -186,13 +198,23 @@ TC.ai = (function () {
     if (!s || !(limits && limits.images)) {
       step("offline");
       await new Promise(r => setTimeout(r, 600));
-      return clean(offlineFill(feat, exif, o.hint), exif);
+      const r0 = clean(offlineFill(feat, exif, o.hint), exif);
+      r0.fallbackReason = TC.L ? TC.L("No AI key is set (🔑 AI key), so this is an offline estimate from the photo data", "還沒有設定 AI 金鑰（🔑 AI 金鑰），先用照片資料和亮度做離線推測")
+        : "還沒有設定 AI 金鑰，先用照片資料和亮度做離線推測";
+      return r0;
     }
     step("vision");
     try {
       const res = await s(fillPrompt(exif, o.hint, o.near), { images: [blob], signal: o.signal, modelTier: "default" });
       const j = parseJSON(res && res.text);
-      if (!j) throw new Error("AI 回傳的格式看不懂");
+      if (!j) {
+        // 有開頭的 { 卻解析失敗，多半是回覆太長被截斷
+        const t = (res && res.text) || "";
+        const cut = t.includes("{") && !/\}\s*(```)?\s*$/.test(t.trim());
+        const e = new Error(cut ? L2("The AI's reply was incomplete (probably cut off).", "AI 的回覆不完整（可能太長被截斷）。") : L2("Couldn't read the AI's reply.", "看不懂 AI 回傳的格式。"));
+        e.userMessage = e.message; e.code = cut ? "truncated" : "bad_format";
+        throw e;
+      }
       step("done");
       return clean(j, exif);
     } catch (e) {
@@ -200,7 +222,8 @@ TC.ai = (function () {
       if (e && e.code === "not_granted") { samplePromise = Promise.resolve(null); }
       console.warn("AI 失敗，改用離線推測", e);
       const r = clean(offlineFill(feat, exif, o.hint), exif);
-      r.fallbackReason = e && e.code === "rate_limited" ? "AI 使用次數暫時用完了，先用離線推測" : "AI 暫時無法使用，先用離線推測";
+      r.fallbackReason = (e && e.userMessage ? e.userMessage + " " : "") +
+        (e && (e.code === "rate_limited" || e.code === "truncated" || e.code === "bad_format") ? L2("Using the offline estimate instead", "先改用離線推測") : L2("AI is unavailable, using the offline estimate", "AI 暫時無法使用，先用離線推測"));
       return r;
     }
   }
@@ -209,14 +232,34 @@ TC.ai = (function () {
   async function explain(o) {
     const s = await getSample();
     const m = o.meta || {};
-    if (!s) {
+    if (!s) return offlineExplain(m);
+    const prompt = explainPrompt(m);
+    const opts = { signal: o.signal, onText: o.onText };
+    if (limits && limits.images && o.src) {
+      try { opts.images = [(await prepare(o.src)).blob]; } catch (e) {}
+    }
+    try {
+      const res = await s(prompt, opts);
+      return { text: (res && res.text) || "" };
+    } catch (e) {
+      if (e && e.code === "truncated") return withNotice(offlineExplain(m), e);   // 被截斷 → 顯示原因並改用離線整理
+      throw e;
+    }
+  }
+  function withNotice(r, e) {
+    return Object.assign({}, r, { text: e.userMessage + " " + L2("Showing the offline summary instead.", "先改用離線整理。") + "\n\n" + r.text, fallbackReason: e.userMessage });
+  }
+  function offlineExplain(m) {
+    {
       const parts = [];
       if (m.composition && m.composition.length) parts.push("構圖：" + m.composition.join("、") + "。把主體放在格線交點，畫面會更穩。");
       if (m.techniques && m.techniques.length) parts.push("手法：" + m.techniques.join("、") + "。");
       if (m.spec) parts.push("參數：" + [m.spec.aperture, m.spec.shutter, m.spec.iso].filter(Boolean).join(" · "));
       return { text: parts.join("\n") || (EN() ? "No shooting details yet — ask the author in the discussion below." : "這張照片還沒有拍攝資訊，可以在下面留言請作者分享。"), offline: true };
     }
-    const prompt = [
+  }
+  function explainPrompt(m) {
+    return [
       EN() ? "你是攝影老師。請用英文（English），幫攝影社群的同學解析這張照片怎麼拍的。三段標題用 [Composition] [Light & technique] [Shoot something similar]，總長 130 個英文字內。" : "你是攝影老師。請用繁體中文（台灣用語），幫攝影社群的同學解析這張照片怎麼拍的。",
       "已知的拍攝資訊：" + JSON.stringify({ spec: m.spec, angle: m.angle, composition: m.composition, techniques: m.techniques, place: m.place, takenAt: m.takenAt }),
       "請分成三段，每段以標題開頭，總長 220 字內，不要用 Markdown 符號：",
@@ -224,24 +267,19 @@ TC.ai = (function () {
       "【光線與手法】用了什麼光、什麼技巧。",
       "【想拍出類似照片】3 個具體步驟（手機也能做到）。"
     ].join("\n");
-    const opts = { signal: o.signal, onText: o.onText };
-    if (limits && limits.images && o.src) {
-      try { opts.images = [(await prepare(o.src)).blob]; } catch (e) {}
-    }
-    const res = await s(prompt, opts);
-    return { text: (res && res.text) || "" };
   }
 
   /* ---------- 3) 同地點時光對照：AI 寫一段「共鳴」 ---------- */
   async function resonance(place, list, o) {
     const s = await getSample();
     const rows = list.map(p => ({ at: p.meta && p.meta.takenAt, tod: p.meta && p.meta.timeOfDay, text: p.text, tags: [].concat((p.meta && p.meta.category) || [], (p.meta && p.meta.techniques) || []) }));
-    if (!s) {
+    const offline = () => {
       const ys = rows.map(r => (r.at || "").slice(0, 4)).filter(Boolean);
       const span = ys.length ? `從 ${Math.min(...ys)} 到 ${Math.max(...ys)} 年` : "在不同的日子";
       return { text: EN() ? `${rows.length} travellers have stood at ${place} ${ys.length ? "between " + Math.min(...ys) + " and " + Math.max(...ys) : "on different days"}. Some saw the sunset, some saw the lights of the night — next time you pass by, leave your moment here too.`
         : `${rows.length} 位旅人${span}來過「${place}」。同一片風景，有人看見夕陽，有人看見夜裡的燈——下次經過，也留下你的那一刻吧。`, offline: true };
-    }
+    };
+    if (!s) return offline();
     const prompt = [
       "你是網站「時光迴廊」的說書人。以下是不同使用者在同一個地點、不同時間拍的照片紀錄。",
       EN() ? "請用英文（English）寫一段 70 個英文字內的短文：比較不同時間的風景差別（季節、光線、氣氛），" : "請用繁體中文寫一段 120 字內的短文：比較不同時間的風景差別（季節、光線、氣氛），",
@@ -249,8 +287,13 @@ TC.ai = (function () {
       "地點：" + place,
       "紀錄：" + JSON.stringify(rows)
     ].join("\n");
-    const res = await s(prompt, { signal: o && o.signal, onText: o && o.onText });
-    return { text: (res && res.text) || "" };
+    try {
+      const res = await s(prompt, { signal: o && o.signal, onText: o && o.onText });
+      return { text: (res && res.text) || "" };
+    } catch (e) {
+      if (e && e.code === "truncated") return withNotice(offline(), e);
+      throw e;
+    }
   }
 
   return { status, fill, explain, resonance, prepare, getSample };
