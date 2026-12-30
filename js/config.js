@@ -8,12 +8,12 @@ window.TC = window.TC || {};
 
 TC.config = {
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyAoepYfq9k7Kes6lLdkco-zndBGWj9zdxU",
+    authDomain: "photoshare-a1fc3.firebaseapp.com",
+    projectId: "photoshare-a1fc3",
+    storageBucket: "photoshare-a1fc3.firebasestorage.app",
+    messagingSenderId: "579967911074",
+    appId: "1:579967911074:web:6ff3b1fd5e6037187983fb"
   },
   firebaseSdkVersion: "10.14.1",
   maxTextLength: 120,   // 留言字數上限
