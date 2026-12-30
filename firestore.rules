@@ -1,0 +1,116 @@
+rules_version = '2';
+// PhotoShare / 時光迴廊 — Firestore 安全規則（匿名版）
+// 公開的 posts、comments 不含 uid 或任何作者資料；
+// 「誰發的」另外存在 postOwners / commentOwners，只有本人讀得到。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function ownsPost(postId) {
+      return exists(/databases/$(database)/documents/postOwners/$(postId))
+        && get(/databases/$(database)/documents/postOwners/$(postId)).data.uid == request.auth.uid;
+    }
+    function validPostBody(d) {
+      return d.type in ['image', 'text']
+        && d.text is string && d.text.size() <= 120
+        && d.image is string && d.image.size() <= 1000000
+        && (d.type == 'text' ? d.text.size() > 0 : d.image.size() > 0)
+        && (d.meta == null || d.meta is map);
+    }
+
+    // 使用者資料（含留言代號用的私密鑰匙 anonKey）：只有本人能讀寫
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+
+      // 活動紀錄：只有本人能讀、新增；不能修改或刪除
+      match /logs/{logId} {
+        allow read, create: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // 公開投稿：所有人可看；欄位只能是下面這些，不能夾帶 uid 或暱稱
+    match /posts/{postId} {
+      allow read: if true;
+
+      // 必須和 postOwners/{postId} 在同一批寫入，且擁有者是自己
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'text', 'image', 'meta', 'createdAt', 'updatedAt'])
+        && validPostBody(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/postOwners/$(postId)).data.uid == request.auth.uid;
+
+      allow update: if signedIn() && ownsPost(postId)
+        && request.resource.data.keys().hasOnly(['type', 'text', 'image', 'meta', 'createdAt', 'updatedAt', 'edited'])
+        && validPostBody(request.resource.data)
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if signedIn() && ownsPost(postId);
+    }
+
+    // 投稿擁有者：只有本人讀得到（「我的紀錄」、編輯、刪除靠這裡判斷）
+    match /postOwners/{postId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      // 只能替「這次同時新建」的投稿登記自己，不能認領別人已存在的投稿
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/posts/$(postId))
+        && existsAfter(/databases/$(database)/documents/posts/$(postId));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 公開名片：只有暱稱，登入者可讀（用來選私訊收件人）
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 16;
+    }
+
+    // 私訊：只有寄件人與收件人能讀；寄件人建立；兩人都可刪除；收件人只能改 read
+    match /messages/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120;
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.uid == request.auth.uid);
+    }
+
+    // 攝影交流留言：所有人可看；沒有 uid，只有每則投稿各自的代號 alias 與「是否作者」
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['postId', 'text', 'tag', 'alias', 'isAuthor', 'createdAt'])
+        && request.resource.data.postId is string
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 200
+        && request.resource.data.tag in ['構圖', '光線', '手法', '器材', '後製', '提問', '共鳴']
+        && request.resource.data.alias is string && request.resource.data.alias.size() <= 16
+        // 「作者」標記由規則驗證，不能冒充
+        && request.resource.data.isAuthor == ownsPost(request.resource.data.postId)
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/commentOwners/$(commentId)).data.uid == request.auth.uid;
+      allow delete: if signedIn()
+        && exists(/databases/$(database)/documents/commentOwners/$(commentId))
+        && get(/databases/$(database)/documents/commentOwners/$(commentId)).data.uid == request.auth.uid;
+    }
+
+    // 留言擁有者：只有本人讀得到
+    match /commentOwners/{commentId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/comments/$(commentId))
+        && existsAfter(/databases/$(database)/documents/comments/$(commentId));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
