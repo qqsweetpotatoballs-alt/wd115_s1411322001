@@ -223,7 +223,7 @@ TC.ai = (function () {
       console.warn("AI 失敗，改用離線推測", e);
       const r = clean(offlineFill(feat, exif, o.hint), exif);
       r.fallbackReason = (e && e.userMessage ? e.userMessage + " " : "") +
-        (e && (e.code === "rate_limited" || e.code === "truncated" || e.code === "bad_format") ? L2("Using the offline estimate instead", "先改用離線推測") : L2("AI is unavailable, using the offline estimate", "AI 暫時無法使用，先用離線推測"));
+        (e && e.userMessage ? L2("Using the offline estimate instead", "先改用離線推測") : L2("AI is unavailable, using the offline estimate", "AI 暫時無法使用，先用離線推測"));
       return r;
     }
   }
